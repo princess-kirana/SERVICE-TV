@@ -1,0 +1,165 @@
+# Simpan di repo sebagai: .github/workflows/build-apk.yml
+name: Build APK Kirana
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/build-apk.yml']
+permissions:
+  contents: write
+concurrency: build-apk
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '8.9', cache-provider: basic }
+
+      - name: Siapkan kunci tanda tangan (dibuat sekali, disimpan terenkripsi)
+        run: |
+          if [ ${#KEY_PASSWORD} -lt 16 ]; then echo "::error::Buat secret KEY_PASSWORD minimal 16 karakter"; exit 1; fi
+          if [ -f android-key.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY_PASSWORD -in android-key.enc -out "$RUNNER_TEMP/key.p12"
+          else
+            keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/key.p12" -alias kirana -keyalg RSA -keysize 2048 -validity 10000 -storepass:env KEY_PASSWORD -dname "CN=Kirana Cantik"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KEY_PASSWORD -in "$RUNNER_TEMP/key.p12" -out android-key.enc
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add android-key.enc
+            git commit -m "Simpan kunci APK terenkripsi"
+            git push
+          fi
+
+      - name: Buat proyek Android
+        run: |
+          mkdir -p android/app/src/main/java/id/kirana/servis android/app/src/main/res/mipmap-xxxhdpi
+          cp icon-512.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cd android
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'id.kirana.servis'
+            compileSdk 35
+            defaultConfig {
+              applicationId 'id.kirana.servis'
+              minSdk 29
+              targetSdk 34
+              versionCode System.getenv('GITHUB_RUN_NUMBER').toInteger()
+              versionName "1." + System.getenv('GITHUB_RUN_NUMBER')
+            }
+            signingConfigs { release {
+              storeFile file(System.getenv('RUNNER_TEMP') + '/key.p12')
+              storeType 'PKCS12'
+              storePassword System.getenv('KEY_PASSWORD')
+              keyAlias 'kirana'
+              keyPassword System.getenv('KEY_PASSWORD')
+            } }
+            buildTypes { release { signingConfig signingConfigs.release } }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <application android:label="Kirana Servis" android:icon="@mipmap/ic_launcher"
+              android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/id/kirana/servis/MainActivity.java <<'EOF'
+          package id.kirana.servis;
+          import android.app.Activity;
+          import android.content.*;
+          import android.net.Uri;
+          import android.os.*;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.*;
+          import java.io.OutputStream;
+
+          public class MainActivity extends Activity {
+            static final String APP = "https://princess-kirana.github.io/SERVICE-TV/";
+            WebView w;
+            ValueCallback<Uri[]> pilih;
+
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              w = new WebView(this);
+              setContentView(w);
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
+              s.setUserAgentString(s.getUserAgentString() + " KiranaAPK");
+              w.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  if (!r.isForMainFrame() || r.getUrl().toString().startsWith(APP)) return false;
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) {}
+                  return true;
+                }
+              });
+              w.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onJsPrompt(WebView v, String url, String msg, String data, JsPromptResult r) {
+                  if (!url.startsWith(APP) || !msg.startsWith("kirana-save:")) return false;
+                  try {
+                    ContentValues c = new ContentValues();
+                    c.put(MediaStore.Downloads.DISPLAY_NAME, msg.substring(12));
+                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c);
+                    try (OutputStream o = getContentResolver().openOutputStream(u)) {
+                      o.write(Base64.decode(data, Base64.DEFAULT));
+                    }
+                    r.confirm("ok");
+                  } catch (Exception e) { r.cancel(); }
+                  return true;
+                }
+                @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                  if (pilih != null) pilih.onReceiveValue(null);
+                  pilih = cb;
+                  Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE);
+                  i.setType(String.join(",", p.getAcceptTypes()).contains("image") ? "image/*" : "*/*");
+                  startActivityForResult(i, 1);
+                  return true;
+                }
+              });
+              w.loadUrl(APP);
+            }
+            @Override protected void onActivityResult(int req, int res, Intent d) {
+              if (req == 1 && pilih != null) {
+                pilih.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d));
+                pilih = null;
+              }
+            }
+            @Override public void onBackPressed() {
+              if (w.canGoBack()) w.goBack(); else super.onBackPressed();
+            }
+          }
+          EOF
+
+      - name: Build APK
+        run: |
+          cd android
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../kirana.apk
+
+      - name: Terbitkan di Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "apk-$GITHUB_RUN_NUMBER" kirana.apk --title "Kirana APK 1.$GITHUB_RUN_NUMBER" --notes "Pasang di atas versi lama untuk memperbarui." --latest
