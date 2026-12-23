@@ -23,10 +23,13 @@ button{cursor:pointer;background:var(--b);border-color:transparent;color:#fff;ma
 .opt{display:block;width:100%;text-align:left;background:#fff;color:var(--t);border-color:#cbd2fa}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:6px}
 nav button{background:none;color:var(--b);font-size:.8em}svg{max-width:100%}
+#eq{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:44px;margin:4px 0}
+#eq i{flex:1;max-width:12px;height:100%;border-radius:4px;background:linear-gradient(#e6338a,#7b3fc4,#2447c6);transform-origin:bottom;transform:scaleY(.1);animation:eq .8s ease-in-out infinite alternate;animation-play-state:paused}
+#eq.on i{animation-play-state:running}@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
 </style></head><body>
-<header><img id="logo" alt="Kirana"><div><b>KIRANA BELAJAR SERVIS TV & RADIO</b><small>Creator: KIRANA CANTIK, versi 05</small></div></header>
+<header><img id="logo" alt="Kirana"><div><b>KIRANA BELAJAR SERVIS TV & RADIO</b><small>Creator: KIRANA CANTIK, versi 06</small></div></header>
 <main id="m"></main>
-<div id="pl" hidden style="position:fixed;bottom:72px;left:8px;right:8px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 2px 12px #0004"><b id="pn"></b><audio id="au" controls style="width:100%"></audio><button onclick="stopR()">Matikan radio</button></div>
+<div id="pl" hidden style="position:fixed;bottom:72px;left:8px;right:8px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 2px 12px #0004"><b id="pn"></b><div id="eq" aria-hidden="true"></div><audio id="au" controls style="width:100%"></audio><button onclick="stopR()">Matikan radio</button> <button class="alt" onclick="simpanR()">⭐ Simpan stasiun</button></div>
 <nav><button onclick="history.back()">⬅️<br>Kembali</button><button onclick="go('home')">🏠<br>Beranda</button><button onclick="go('cari')">🔍<br>Cari</button><button onclick="go('progres')">🏆<br>Progres</button></nav>
 <script>
 // Gambar ikon aplikasi
@@ -149,7 +152,7 @@ Radio suara kecil atau cacat|Baterai lemah, speaker, penguat, elco|Speaker, elco
 Radio baterai cepat habis|Arus bocor, sakelar, komponen short|Sakelar, elco, IC|Multimeter|Ukur arus seri saat mati dan hidup; telusuri blok|Perbaiki sumber kebocoran`.split('\n').map(x=>x.split('|')));
 
 // ===== VERSI: naikkan setiap ada perubahan =====
-const VER='05',LOG=[['05','Aplikasi Android (APK) dan unduhan yang berfungsi di APK.'],['04','Bisa dipasang di HP, diagnosis bertanya-jawab, sertifikat, dan TV YouTube.'],['03','Mini game, radio online, dan tautan aplikasi pada tombol bagikan.'],['02','Materi ditambah; gambar, catatan dan tautan per info; sinkron GitHub; bagikan via WhatsApp; nomor kritik dan saran.'],['01','Rilis pertama.']];
+const VER='06',LOG=[['06','Equalizer animasi dan simpan stasiun radio favorit.'],['05','Aplikasi Android (APK) dan unduhan yang berfungsi di APK.'],['04','Bisa dipasang di HP, diagnosis bertanya-jawab, sertifikat, dan TV YouTube.'],['03','Mini game, radio online, dan tautan aplikasi pada tombol bagikan.'],['02','Materi ditambah; gambar, catatan dan tautan per info; sinkron GitHub; bagikan via WhatsApp; nomor kritik dan saran.'],['01','Rilis pertama.']];
 
 // ===== LAMPIRAN per info: gambar, catatan, tautan =====
 const lamp=id=>S.x[id]||(S.x[id]={img:[],note:'',link:[]});
@@ -182,7 +185,7 @@ const all=['tv','radio','komp','alat','aman'].flatMap(rows);
 const J={tv:'Servis TV',radio:'Servis Radio',komp:'Komponen',alat:'Alat Servis',aman:'Keselamatan'};
 
 // ===== PENYIMPANAN =====
-const KEY='kirana01',blank=()=>({done:[],fav:[],hist:[],notes:[],scores:[],memo:'',x:{},game:0,tv:[]});
+const KEY='kirana01',blank=()=>({done:[],fav:[],hist:[],notes:[],scores:[],memo:'',x:{},game:0,tv:[],radio:[]});
 let S=blank();try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Penyimpanan penuh atau diblokir')}};
 const $=id=>document.getElementById(id),N=id=>+$(id).value,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -322,12 +325,23 @@ function pilih(v){if(sisa<=0)return;if(v==benar)poin++;else poin=Math.max(0,poin
 
 // ===== RADIO ONLINE (siaran internet, bukan gelombang udara) =====
 let ST=[];
-V.online=()=>{show(`<h2>Radio online</h2><p class="warn">Ini siaran lewat internet (perlu kuota), bukan penerima gelombang AM/FM. Daftar stasiun dari Radio Browser.</p><input id="rq" placeholder="Nama stasiun (boleh kosong)">${btn('Cari stasiun Indonesia','cariR()')}<div id="rl"></div>`);cariR()};
+// Equalizer: animasi hiasan, bergerak saat audio berbunyi
+for(let i=0;i<18;i++){const e=document.createElement('i');e.style.animationDuration=.45+(i*7%10)/14+'s';e.style.animationDelay=-(i*3%8)/10+'s';if($('eq').appendChild)$('eq').appendChild(e)}
+$('au').onplaying=()=>$('eq').className='on';
+$('au').onpause=$('au').onwaiting=$('au').onended=()=>$('eq').className='';
+let KINI=null;
+const fav=()=>(S.radio||[]).filter(x=>x&&/^https:/i.test(x.u));
+function daftarF(){if(!$('rf'))return;$('rf').innerHTML=fav().map((x,i)=>`<div style="display:flex;gap:6px">${btn('▶️ '+esc(x.n),`putarF(${i})`,'opt')}${btn('🗑️',`hapusR(${i})`,'alt')}</div>`).join('')||'<p>Belum ada. Putar stasiun, lalu ketuk “Simpan stasiun”.</p>'}
+function simpanR(){if(!KINI)return;if(fav().some(x=>x.u==KINI.u))return alert('Stasiun ini sudah tersimpan');S.radio=[...fav(),KINI];save();daftarF();alert('Tersimpan di Stasiun favorit')}
+function hapusR(i){const a=fav();if(!a[i]||!confirm('Hapus '+a[i].n+'?'))return;a.splice(i,1);S.radio=a;save();daftarF()}
+function putarF(i){const x=fav()[i];if(x)main_(x)}
+V.online=()=>{show(`<h2>Radio online</h2><p class="warn">Ini siaran lewat internet (perlu kuota), bukan penerima gelombang AM/FM. Daftar stasiun dari Radio Browser.</p><h3>⭐ Stasiun favorit</h3><div id="rf"></div><h3>Cari stasiun</h3><input id="rq" placeholder="Nama stasiun (boleh kosong)">${btn('Cari stasiun Indonesia','cariR()')}<div id="rl"></div><div style="height:230px"></div>`);daftarF();cariR()};
 async function cariR(){const el=$('rl'),q=encodeURIComponent($('rq').value||'');el.textContent='Memuat...';
 for(const host of['all','de1']){try{const r=await fetch(`https://${host}.api.radio-browser.info/json/stations/search?countrycode=ID&hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=40&name=${q}`);if(!r.ok)continue;ST=(await r.json()).filter(x=>/^https:/i.test(x.url_resolved));el.innerHTML=ST.map((x,i)=>btn('▶️ '+esc(x.name),`putar(${i})`,'opt')).join('')||'Stasiun tidak ditemukan.';return}catch(e){}}
 el.textContent='Daftar tidak bisa dimuat. Cek internet lalu coba lagi.'}
-function putar(i){const x=ST[i];$('pl').hidden=false;$('pn').textContent=x.name;const a=$('au');a.onerror=()=>$('pn').textContent=x.name+' tidak bisa diputar. Pilih stasiun lain.';a.src=x.url_resolved;a.play().catch(()=>{})}
-function stopR(){const a=$('au');a.onerror=null;a.pause();a.removeAttribute('src');a.load();$('pl').hidden=true}
+function putar(i){main_({n:ST[i].name,u:ST[i].url_resolved})}
+function main_(x){KINI=x;$('pl').hidden=false;$('pn').textContent=x.n;const a=$('au');a.onerror=()=>{$('eq').className='';$('pn').textContent=x.n+' tidak bisa diputar. Pilih stasiun lain.'};a.src=x.u;a.play().catch(()=>{})}
+function stopR(){const a=$('au');a.onerror=null;a.pause();a.removeAttribute('src');a.load();$('eq').className='';$('pl').hidden=true}
 
 // ===== PASANG DI HP (PWA) =====
 let janji=null;
