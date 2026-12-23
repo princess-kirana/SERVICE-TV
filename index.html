@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Kirana Belajar Servis TV & Radio</title>
 <meta name="theme-color" content="#2447c6">
 <link rel="icon" id="fav">
@@ -23,8 +24,9 @@ button{cursor:pointer;background:var(--b);border-color:transparent;color:#fff;ma
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:6px}
 nav button{background:none;color:var(--b);font-size:.8em}svg{max-width:100%}
 </style></head><body>
-<header><img id="logo" alt="Kirana"><div><b>KIRANA BELAJAR SERVIS TV & RADIO</b><small>Creator: KIRANA CANTIK, versi 02</small></div></header>
+<header><img id="logo" alt="Kirana"><div><b>KIRANA BELAJAR SERVIS TV & RADIO</b><small>Creator: KIRANA CANTIK, versi 05</small></div></header>
 <main id="m"></main>
+<div id="pl" hidden style="position:fixed;bottom:72px;left:8px;right:8px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 2px 12px #0004"><b id="pn"></b><audio id="au" controls style="width:100%"></audio><button onclick="stopR()">Matikan radio</button></div>
 <nav><button onclick="history.back()">⬅️<br>Kembali</button><button onclick="go('home')">🏠<br>Beranda</button><button onclick="go('cari')">🔍<br>Cari</button><button onclick="go('progres')">🏆<br>Progres</button></nav>
 <script>
 // Gambar ikon aplikasi
@@ -147,7 +149,7 @@ Radio suara kecil atau cacat|Baterai lemah, speaker, penguat, elco|Speaker, elco
 Radio baterai cepat habis|Arus bocor, sakelar, komponen short|Sakelar, elco, IC|Multimeter|Ukur arus seri saat mati dan hidup; telusuri blok|Perbaiki sumber kebocoran`.split('\n').map(x=>x.split('|')));
 
 // ===== VERSI: naikkan setiap ada perubahan =====
-const VER='02',LOG=[['02','Materi ditambah; gambar, catatan dan tautan per info; sinkron GitHub; bagikan via WhatsApp; nomor kritik dan saran.'],['01','Rilis pertama.']];
+const VER='05',LOG=[['05','Aplikasi Android (APK) dan unduhan yang berfungsi di APK.'],['04','Bisa dipasang di HP, diagnosis bertanya-jawab, sertifikat, dan TV YouTube.'],['03','Mini game, radio online, dan tautan aplikasi pada tombol bagikan.'],['02','Materi ditambah; gambar, catatan dan tautan per info; sinkron GitHub; bagikan via WhatsApp; nomor kritik dan saran.'],['01','Rilis pertama.']];
 
 // ===== LAMPIRAN per info: gambar, catatan, tautan =====
 const lamp=id=>S.x[id]||(S.x[id]={img:[],note:'',link:[]});
@@ -180,7 +182,7 @@ const all=['tv','radio','komp','alat','aman'].flatMap(rows);
 const J={tv:'Servis TV',radio:'Servis Radio',komp:'Komponen',alat:'Alat Servis',aman:'Keselamatan'};
 
 // ===== PENYIMPANAN =====
-const KEY='kirana01',blank=()=>({done:[],fav:[],hist:[],notes:[],scores:[],memo:'',x:{}});
+const KEY='kirana01',blank=()=>({done:[],fav:[],hist:[],notes:[],scores:[],memo:'',x:{},game:0,tv:[]});
 let S=blank();try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Penyimpanan penuh atau diblokir')}};
 const $=id=>document.getElementById(id),N=id=>+$(id).value,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -193,7 +195,7 @@ const go=h=>{location.hash=h};
 function render(){const [p,a]=(location.hash.slice(1)||'home').split('/');(V[p]||V.home)(a);scrollTo(0,0)}
 const show=h=>$('m').innerHTML=h;
 const V={};
-V.home=()=>show(`<img class="hero" src="${ICON}" alt="Kirana sedang menyolder"><div class="grid">${[['📺','Servis TV','list/tv'],['📻','Servis Radio','list/radio'],['🧩','Komponen','list/komp'],['🧰','Alat Servis','list/alat'],['🗂️','Kamus Kerusakan','rusak'],['🩺','Simulator','sim'],['🔬','Laboratorium','lab'],['🧮','Kalkulator','kalk'],['📝','Kuis Teknisi','kuis'],['📒','Catatan Servis','catat'],['🦺','Keselamatan','list/aman'],['🏆','Progres','progres'],['ℹ️','Info & Data','info']].map(x=>`<button class="tile" onclick="go('${x[2]}')"><i>${x[0]}</i>${x[1]}</button>`).join('')}</div>`);
+V.home=()=>show(`<img class="hero" src="${ICON}" alt="Kirana sedang menyolder"><div class="grid">${[['📺','Servis TV','list/tv'],['📻','Servis Radio','list/radio'],['🧩','Komponen','list/komp'],['🧰','Alat Servis','list/alat'],['🗂️','Kamus Kerusakan','rusak'],['🩺','Simulator','sim'],['🔬','Laboratorium','lab'],['🧮','Kalkulator','kalk'],['📝','Kuis Teknisi','kuis'],['📒','Catatan Servis','catat'],['🦺','Keselamatan','list/aman'],['🎮','Mini Game','game'],['🎶','Radio Online','online'],['📽️','TV YouTube','tvku'],['🧭','Tanya Jawab','tanyad'],['🎓','Sertifikat','serti'],['📲','Pasang di HP','pasang'],['🏆','Progres','progres'],['ℹ️','Info & Data','info']].map(x=>`<button class="tile" onclick="go('${x[2]}')"><i>${x[0]}</i>${x[1]}</button>`).join('')}</div>`);
 
 const item=x=>btn(`${x.c=='komp'?'🔹':x.a[0]} ${x.a[1]} ${S.done.includes(x.id)?'✅':''}${S.fav.includes(x.id)?'⭐':''}`,`go('baca/${x.id}')`,'opt');
 function find(q,c){const r=all.filter(x=>(!c||x.c==c)&&x.a.join(' ').toLowerCase().includes(q.toLowerCase()));
@@ -289,20 +291,77 @@ function daftar(q){$('dn').innerHTML=S.notes.map((n,i)=>n.join(' ').toLowerCase(
 function simpan(){const n=F.map((_,i)=>$('f'+i).value);if(!n[0].trim())return alert('Isi nama pelanggan');ed===null?S.notes.unshift(n):S.notes[ed]=n;save();V.catat()}
 function edit(i){ed=i;S.notes[i].forEach((v,j)=>$('f'+j).value=v);scrollTo(0,0)}
 function hapus(i){if(confirm('Hapus catatan ini?')){S.notes.splice(i,1);save();V.catat()}}
-function unduh(n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=n;a.click()}
+function unduhURL(n,u){if(navigator.userAgent.includes('KiranaAPK')){alert(prompt('kirana-save:'+n,u.split(',')[1])?'Tersimpan di folder Download':'Gagal menyimpan');return}const a=document.createElement('a');a.href=u;a.download=n;a.click()}
+function unduh(n,t){let b='';new TextEncoder().encode(t).forEach(c=>b+=String.fromCharCode(c));unduhURL(n,'data:application/octet-stream;base64,'+btoa(b))}
 const csv=()=>unduh('catatan-servis.csv','\ufeff'+[F,...S.notes].map(r=>r.map(v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n'));
 
 // ===== PROGRES & INFO =====
 V.progres=()=>{const n=S.done.length,p=Math.round(n/all.length*100),best=S.scores.some(s=>s.n==100),li=a=>a.map(id=>all.find(x=>x.id==id)).filter(Boolean).map(item).join('')||'Belum ada.';
 show(`<h2>Progres belajar</h2>${card(`<b>${p}%</b> (${n}/${all.length} materi)<progress value="${p}" max="100" style="width:100%"></progress>Level: ${p<34?'Pemula':p<75?'Menengah':'Mahir'}`)}<h3>Penghargaan</h3>${[[n>=1,'Langkah Pertama'],[n>=20,'Rajin Belajar'],[p==100,'Tamat Materi'],[S.scores.length,'Berani Kuis'],[best,'Nilai Sempurna'],[S.notes.length,'Teknisi Rapi']].map(x=>card(`${x[0]?'🏅':'🔒'} ${x[1]}`)).join('')}<h3>Bookmark / favorit</h3>${li(S.fav)}<h3>Riwayat belajar</h3>${li([...new Set(S.hist.map(h=>h.id))])}`)};
-V.info=()=>show(`<h2>Info dan data</h2>${card('<b>Versi ${VER}</b><br>Pembuat: <b>KIRANA CANTIK</b><br>Sekolah elektronik digital untuk belajar servis TV dan radio. Aplikasi tidak mendeteksi kerusakan secara otomatis.<br>Kritik dan saran: WhatsApp 085604987866')}${card('<h3>Riwayat versi</h3>'+LOG.map(l=>`<p><b>${l[0]}</b>: ${l[1]}</p>`).join(''))}${btn('📤 Bagikan aplikasi','bagi()')} ${btn('🟢 Bagikan via WhatsApp','bagiWA()')} ${btn('💬 Kritik dan saran','wa()','alt')}${formGH()}<h3>Data</h3>${btn('Backup JSON',"unduh('backup-kirana.json',JSON.stringify(S))")} ${btn('Reset data','reset()','alt')}<p>Restore dari file JSON</p><input type="file" accept=".json" onchange="pulih(this.files[0])">`);
-function bagi(){const d={title:document.title,text:'Ayo belajar servis TV & radio!'};if(location.protocol.startsWith('http'))d.url=location.href.split('#')[0];navigator.share?navigator.share(d).catch(()=>{}):copy(d.text+' '+(d.url||''))}
-function bagiWA(){const u=location.protocol.startsWith('http')?' '+location.href.split('#')[0]:'';if(!u)alert('Tautan aplikasi baru ikut terkirim setelah diunggah ke Vercel.');window.open('https://wa.me/?text='+encodeURIComponent('Ayo belajar servis TV & radio di Kirana Belajar Servis!'+u))}
+V.info=()=>show(`<h2>Info dan data</h2>${card('<b>Versi ${VER}</b><br>Pembuat: <b>KIRANA CANTIK</b><br>Sekolah elektronik digital untuk belajar servis TV dan radio. Aplikasi tidak mendeteksi kerusakan secara otomatis.<br>Kritik dan saran: WhatsApp 085604987866')}${card('<h3>Riwayat versi</h3>'+LOG.map(l=>`<p><b>${l[0]}</b>: ${l[1]}</p>`).join(''))}${btn('📤 Bagikan aplikasi','bagi()')} ${btn('🟢 Bagikan via WhatsApp','bagiWA()')} ${btn('💬 Kritik dan saran','wa()','alt')}${formGH()}<p><a href="https://github.com/princess-kirana/SERVICE-TV/releases/latest/download/kirana.apk">⬇️ Unduh APK terbaru</a></p><h3>Data</h3>${btn('Backup JSON',"unduh('backup-kirana.json',JSON.stringify(S))")} ${btn('Reset data','reset()','alt')}<p>Restore dari file JSON</p><input type="file" accept=".json" onchange="pulih(this.files[0])">`);
+const APP='https://princess-kirana.github.io/SERVICE-TV/';
+const AJAK='Ayo belajar servis TV & radio di Kirana Belajar Servis!';
+function bagi(){navigator.share?navigator.share({title:document.title,text:AJAK,url:APP}).catch(()=>{}):copy(AJAK+' '+APP)}
+function bagiWA(){window.open('https://wa.me/?text='+encodeURIComponent(AJAK+' '+APP))}
 function wa(){if(WA.includes('X'))return alert('Nomor WhatsApp belum diisi. Ubah konstanta WA di index.html.');window.open('https://wa.me/'+WA+'?text='+encodeURIComponent('Kritik dan saran aplikasi Kirana: '))}
 function reset(){if(confirm('Hapus SEMUA data? Sebaiknya backup dulu.')){S=blank();save();go('home')}}
 function terapkan(t){const d=JSON.parse(t),b=blank();if(!['done','fav','hist','notes','scores'].every(k=>Array.isArray(d[k]))||!d.notes.every(Array.isArray))throw 0;if(!confirm('Ganti data di perangkat ini dengan data cadangan?'))return false;for(const k in b)b[k]=d[k]??b[k];
 for(const v of Object.values(b.x)){v.img=Array.isArray(v.img)?v.img.map(String):[];v.link=Array.isArray(v.link)?v.link.map(String):[]}
 b.scores=b.scores.map(s=>({l:esc(s.l),n:+s.n||0,w:esc(s.w)}));S=b;save();return true}
 function pulih(f){f&&f.text().then(t=>{if(terapkan(t))alert('Data dipulihkan')}).catch(()=>alert('File backup tidak valid'))}
+// ===== MINI GAME =====
+V.game=()=>show(`<h2>Mini game</h2>${card(`<h3>Cocokkan simbol komponen</h3>${btn('Mulai','kartu()')}<p id="gi"></p><div id="gk" class="grid"></div>`)}${card(`<h3>Kilat resistor, 30 detik</h3><p>Skor terbaik: ${+S.game||0}</p>${btn('Mulai','kilat()')}<div id="gr2"></div>`)}`);
+let KT=[],buka=[],langkah=0,kunci=false;
+function kartu(){const p=mix(rows('komp').filter((x,i,a)=>a.findIndex(y=>y.a[0]==x.a[0])==i)).slice(0,6);KT=mix(p.flatMap(x=>[{k:x.a[0],h:sym(x.a[0])},{k:x.a[0],h:x.a[1]}]));buka=[];langkah=0;kunci=false;$('gi').textContent='Temukan 6 pasang';$('gk').innerHTML=KT.map((_,i)=>`<button id="kt${i}" style="min-height:80px" onclick="balik(${i})">❓</button>`).join('')}
+function balik(i){const c=KT[i];if(kunci||c.ok||buka.includes(i))return;const e=$('kt'+i);e.innerHTML=c.h;e.style.background='#fff';e.style.color='#1d2250';buka.push(i);if(buka.length<2)return;langkah++;const [a,b]=buka;
+if(KT[a].k==KT[b].k){KT[a].ok=KT[b].ok=true;buka=[];if(KT.every(x=>x.ok))$('gi').textContent=`🎉 Selesai dalam ${langkah} langkah!`}else{kunci=true;const set=KT;setTimeout(()=>{if(set!==KT)return;for(const n of[a,b]){const t=$('kt'+n);if(t){t.innerHTML='❓';t.style.background=t.style.color=''}}buka=[];kunci=false},900)}}
+let TM,sisa=0,poin=0,benar;
+function kilat(){clearInterval(TM);sisa=30;poin=0;soalK();TM=setInterval(()=>{if(!$('gt2'))return clearInterval(TM);$('gt2').textContent=`⏱️ ${--sisa} detik | Skor ${poin}`;if(sisa<=0){clearInterval(TM);S.game=Math.max(+S.game||0,poin);save();$('gr2').innerHTML=`<p>Waktu habis! Skor kamu: <b>${poin}</b></p>`}},1000)}
+function soalK(){const q=mix(Q[0].filter(x=>x.q.startsWith('Resistor')))[0];benar=q.a;const o=mix([q.a,...q.w]);$('gr2').innerHTML=`<p id="gt2">⏱️ ${sisa} detik | Skor ${poin}</p><p>${q.q}</p>`+o.map(v=>btn(v,`pilih('${v}')`,'opt')).join('')}
+function pilih(v){if(sisa<=0)return;if(v==benar)poin++;else poin=Math.max(0,poin-1);soalK()}
+
+// ===== RADIO ONLINE (siaran internet, bukan gelombang udara) =====
+let ST=[];
+V.online=()=>{show(`<h2>Radio online</h2><p class="warn">Ini siaran lewat internet (perlu kuota), bukan penerima gelombang AM/FM. Daftar stasiun dari Radio Browser.</p><input id="rq" placeholder="Nama stasiun (boleh kosong)">${btn('Cari stasiun Indonesia','cariR()')}<div id="rl"></div>`);cariR()};
+async function cariR(){const el=$('rl'),q=encodeURIComponent($('rq').value||'');el.textContent='Memuat...';
+for(const host of['all','de1']){try{const r=await fetch(`https://${host}.api.radio-browser.info/json/stations/search?countrycode=ID&hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=40&name=${q}`);if(!r.ok)continue;ST=(await r.json()).filter(x=>/^https:/i.test(x.url_resolved));el.innerHTML=ST.map((x,i)=>btn('▶️ '+esc(x.name),`putar(${i})`,'opt')).join('')||'Stasiun tidak ditemukan.';return}catch(e){}}
+el.textContent='Daftar tidak bisa dimuat. Cek internet lalu coba lagi.'}
+function putar(i){const x=ST[i];$('pl').hidden=false;$('pn').textContent=x.name;const a=$('au');a.onerror=()=>$('pn').textContent=x.name+' tidak bisa diputar. Pilih stasiun lain.';a.src=x.url_resolved;a.play().catch(()=>{})}
+function stopR(){const a=$('au');a.onerror=null;a.pause();a.removeAttribute('src');a.load();$('pl').hidden=true}
+
+// ===== PASANG DI HP (PWA) =====
+let janji=null;
+if(typeof navigator!='undefined'&&'serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(typeof addEventListener=='function')addEventListener('beforeinstallprompt',e=>{e.preventDefault();janji=e});
+V.pasang=()=>show(`<h2>Pasang di HP</h2>${card(btn('📲 Pasang aplikasi','pasang()')+'<p>Jika tombol belum memunculkan jendela pasang: buka di Chrome, ketuk menu ⋮, lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p><p>Materi bisa dibuka tanpa internet setelah aplikasi pernah dimuat sekali. Radio, TV dan sinkron tetap perlu internet.</p>')}`);
+function pasang(){if(!janji)return alert('Gunakan menu ⋮ di Chrome. Mungkin aplikasi sudah terpasang.');janji.prompt();janji=null}
+
+// ===== DIAGNOSIS BERTANYA-JAWAB: [pertanyaan, jika YA, jika TIDAK]; teks = kesimpulan =====
+const POHON={
+TV:['Apakah lampu standby menyala?',['Setelah dinyalakan, apakah ada suara?',['Sorot layar dengan senter. Apakah gambar samar terlihat?','Mungkin jalur lampu latar (strip LED atau driver). Perlu diverifikasi teknisi.','Mungkin T-Con, panel, kabel atau mainboard.'],['Apakah gambar tampil normal?','Cek mute, volume dan sumber lain. Lalu speaker atau IC audio.','Mungkin mainboard atau suplainya belum bekerja.']],['Apakah stopkontak dan kabel sudah terbukti baik (dicoba alat lain)?','Mungkin power supply atau mainboard. Cabut steker dan serahkan pemeriksaan dalam kepada teknisi.','Perbaiki atau ganti sumber listrik dan kabelnya dulu.']],
+Radio:['Apakah radio menyala (lampu, layar atau desis)?',['Apakah terdengar suara lewat earphone?',['Apakah speaker juga bersuara?','Suara normal. Jika siaran buruk, cek antena dan lokasi.','Mungkin speaker atau kontak jack earphone.'],['Apakah volume sudah dinaikkan dan mode yang dipilih benar?','Mungkin penguat audio atau suplainya.','Naikkan volume dan pilih mode radio, lalu coba lagi.']],['Apakah baterai baru terpasang dengan arah benar?','Cek pegas baterai, sakelar dan jalur suplai.','Pasang baterai baru dengan polaritas benar.']]};
+let N0,JJ=[];
+V.tanyad=()=>show(`<h2>Diagnosis tanya jawab</h2>${WARN}${btn('📺 TV',"mulaiD('TV')")} ${btn('📻 Radio',"mulaiD('Radio')")}<div id="td"></div>`);
+function mulaiD(k){N0=POHON[k];JJ=[];langkahD()}
+function langkahD(){const h=JJ.map(x=>`<p>• ${x}</p>`).join('');$('td').innerHTML=card(h+(typeof N0=='string'?`<h3>Kemungkinan</h3><p>${N0}</p><small>Ini dugaan untuk belajar, bukan kepastian.</small>`:`<h3>${N0[0]}</h3>${btn('Ya','jawabD(1)')} ${btn('Tidak','jawabD(2)','alt')}`))}
+function jawabD(i){JJ.push(N0[0]+' '+(i==1?'Ya':'Tidak'));N0=N0[i];langkahD()}
+
+// ===== SERTIFIKAT: semua materi selesai dan nilai kuis minimal 80 =====
+V.serti=()=>{const n=all.filter(x=>S.done.includes(x.id)).length,best=Math.max(0,...S.scores.map(x=>x.n)),ok=n==all.length&&best>=80;
+show(`<h2>Sertifikat belajar</h2>${card(`<p>${n==all.length?'✅':'⬜'} Materi: ${n}/${all.length}</p><p>${best>=80?'✅':'⬜'} Nilai kuis terbaik: ${best} (minimal 80)</p>${ok?`Nama kamu<input id="sn" maxlength="40">${btn('Buat sertifikat','buatS()')}<div id="sh"></div>`:'Selesaikan kedua syarat untuk membuka sertifikat.'}`)}`)};
+function buatS(){const nm=$('sn').value.trim();if(!nm)return alert('Isi nama dulu');const c=document.createElement('canvas');c.width=1000;c.height=700;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1000,700);g.strokeStyle='#e6338a';g.lineWidth=18;g.strokeRect(25,25,950,650);g.textAlign='center';
+const t=(x,y,f,w)=>{g.font=f;g.fillStyle=w||'#1d2250';g.fillText(x,500,y,880)};
+t('SERTIFIKAT BELAJAR',150,'bold 56px sans-serif','#2447c6');t('Diberikan kepada',230,'28px sans-serif');t(nm,320,'bold 60px serif','#e6338a');t('telah menyelesaikan materi dan kuis pada',400,'28px sans-serif');t('KIRANA BELAJAR SERVIS TV & RADIO',450,'bold 34px sans-serif','#7b3fc4');t(new Date().toLocaleDateString('id',{dateStyle:'long'}),540,'26px sans-serif');t('KIRANA CANTIK',600,'bold 28px sans-serif');t('Penghargaan belajar, bukan sertifikat kompetensi resmi.',645,'18px sans-serif');
+const u=c.toDataURL('image/png');$('sh').innerHTML=`<img src="${u}" alt="Sertifikat" style="width:100%">${btn('Unduh sertifikat',"unduhURL('sertifikat-kirana.png',document.querySelector('#sh img').src)")}`}
+
+// ===== TV YOUTUBE: saluran disimpan sendiri oleh pengguna =====
+let CH=0;
+const salur=()=>(S.tv||[]).filter(x=>x&&/^[\w-]{11}$/.test(x.v));
+V.tvku=()=>{show(`<h2>TV YouTube</h2><div style="background:#222;border:10px solid #444;border-radius:20px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#fff" id="layar">📺 Tambahkan saluran dulu</div><p id="cn"></p>${btn('⏮ CH−','ganti(-1)')} ${btn('CH+ ⏭','ganti(1)')} ${btn('⏻ Matikan','render()','alt')}<div id="dc">${salur().map((x,i)=>btn(`${i+1}. ${esc(x.n)}`,`tayang(${i})`,'opt')).join('')}</div>${card(`<h3>Tambah saluran</h3><p><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=siaran+langsung+tv+indonesia">Cari siaran di YouTube</a>, salin tautannya, lalu tempel di sini.</p><input id="tn" placeholder="Nama saluran"><input id="tu" type="url" placeholder="Tautan video YouTube">${btn('Simpan','tambahS()')} ${btn('Hapus saluran ini','hapusS()','alt')}`)}`)};
+function tayang(i){const a=salur();if(!a.length)return;stopR();CH=(i+a.length)%a.length;$('cn').textContent=`CH ${CH+1}: ${a[CH].n}`;$('layar').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${a[CH].v}?autoplay=1&playsinline=1" title="TV" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0"></iframe>`}
+function ganti(n){tayang(CH+n)}
+function tambahS(){const m=$('tu').value.match(/(?:youtu\.be\/|[?&]v=|\/(?:live|shorts|embed)\/)([\w-]{11})/);if(!m)return alert('Tempel tautan video YouTube (bukan tautan halaman saluran).');S.tv=[...salur(),{n:$('tn').value.trim()||'Saluran',v:m[1]}];save();render()}
+function hapusS(){const a=salur();if(!a[CH]||!confirm('Hapus '+a[CH].n+'?'))return;a.splice(CH,1);S.tv=a;CH=0;save();render()}
+
 onhashchange=render;render();
 </script></body></html>
